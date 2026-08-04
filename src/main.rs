@@ -6,7 +6,11 @@ use tokio::net::TcpListener;
 use tracing::info;
 
 #[derive(Debug, Parser)]
-#[command(author, version, about = "Local reverse proxy for LLM context optimization")]
+#[command(
+    author,
+    version,
+    about = "Local reverse proxy for LLM context optimization"
+)]
 struct Cli {
     #[arg(long, env = "CONTEXTGUARD_BIND")]
     bind: Option<String>,

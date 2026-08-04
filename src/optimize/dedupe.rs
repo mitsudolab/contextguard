@@ -35,12 +35,10 @@ impl DedupeCache {
 fn format_reference(language: Option<LanguageHint>, hash: &str, lines: usize) -> String {
     let short_hash = &hash[..12];
     match language {
-        Some(LanguageHint::Python) => format!(
-            "# contextguard-ref:{short_hash} unchanged block omitted ({lines} lines)"
-        ),
-        _ => format!(
-            "// contextguard-ref:{short_hash} unchanged block omitted ({lines} lines)"
-        ),
+        Some(LanguageHint::Python) => {
+            format!("# contextguard-ref:{short_hash} unchanged block omitted ({lines} lines)")
+        }
+        _ => format!("// contextguard-ref:{short_hash} unchanged block omitted ({lines} lines)"),
     }
 }
 

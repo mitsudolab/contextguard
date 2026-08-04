@@ -120,10 +120,9 @@ impl Config {
     }
 
     pub fn resolve_upstream(&self, provider: ProviderKind) -> Result<Url, ContextGuardError> {
-        self.upstreams
-            .get(&provider)
-            .cloned()
-            .ok_or_else(|| ContextGuardError::Config(format!("no upstream configured for {provider}")))
+        self.upstreams.get(&provider).cloned().ok_or_else(|| {
+            ContextGuardError::Config(format!("no upstream configured for {provider}"))
+        })
     }
 
     pub fn sanitized(&self) -> SanitizedConfig {

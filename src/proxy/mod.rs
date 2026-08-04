@@ -19,7 +19,7 @@ use crate::{
     config::{Config, ProviderKind},
     error::ContextGuardError,
     metrics::MetricsRecorder,
-    optimize::{OptimizedBody, OptimizationPipeline},
+    optimize::{OptimizationPipeline, OptimizedBody},
 };
 
 const HEADER_PROVIDER: &str = "x-contextguard-provider";
@@ -159,9 +159,9 @@ async fn proxy_request(
     let upstream_response = upstream_request.send().await?;
     let status = upstream_response.status();
     let response_headers = upstream_response.headers().clone();
-    let response_stream = upstream_response.bytes_stream().map_err(|error| {
-        std::io::Error::new(std::io::ErrorKind::Other, error.to_string())
-    });
+    let response_stream = upstream_response
+        .bytes_stream()
+        .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, error.to_string()));
 
     let mut response = Response::builder()
         .status(status)
@@ -174,12 +174,18 @@ async fn proxy_request(
 }
 
 fn build_upstream_url(base: &Url, uri: &Uri) -> Result<Url, ContextGuardError> {
-    let path_and_query = uri.path_and_query().map(|value| value.as_str()).unwrap_or("/");
+    let path_and_query = uri
+        .path_and_query()
+        .map(|value| value.as_str())
+        .unwrap_or("/");
     Ok(base.join(path_and_query)?)
 }
 
 fn rebuild_uri_with_path(uri: &Uri, path: &str) -> Result<Uri, ContextGuardError> {
-    let query = uri.query().map(|value| format!("?{value}")).unwrap_or_default();
+    let query = uri
+        .query()
+        .map(|value| format!("?{value}"))
+        .unwrap_or_default();
     let rebuilt = if path.is_empty() {
         format!("/{query}")
     } else {

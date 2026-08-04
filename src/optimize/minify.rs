@@ -26,7 +26,10 @@ where
         let language = captures
             .name("lang")
             .and_then(|value| LanguageHint::from_tag(value.as_str()));
-        let code = captures.name("code").map(|value| value.as_str()).unwrap_or_default();
+        let code = captures
+            .name("code")
+            .map(|value| value.as_str())
+            .unwrap_or_default();
 
         rewritten.push_str(&text[last_end..matched.start()]);
         rewritten.push_str("```");

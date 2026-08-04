@@ -119,7 +119,11 @@ fn collect_replacements(
 ) {
     if is_function_like(node.kind()) {
         if let Some(body) = function_body(node) {
-            let lines = body.end_position().row.saturating_sub(body.start_position().row) + 1;
+            let lines = body
+                .end_position()
+                .row
+                .saturating_sub(body.start_position().row)
+                + 1;
             let bytes = body.end_byte().saturating_sub(body.start_byte());
 
             if lines >= min_lines && bytes >= min_bytes {
@@ -143,10 +147,7 @@ fn function_body(node: tree_sitter::Node<'_>) -> Option<tree_sitter::Node<'_>> {
     node.child_by_field_name("body").or_else(|| {
         let mut cursor = node.walk();
         node.named_children(&mut cursor).find(|child| {
-            matches!(
-                child.kind(),
-                "block" | "statement_block" | "body" | "suite"
-            )
+            matches!(child.kind(), "block" | "statement_block" | "body" | "suite")
         })
     })
 }
@@ -173,9 +174,15 @@ fn hidden_body(language: LanguageHint, original: &str, lines: usize) -> String {
             lines
         ),
         _ if original.trim_start().starts_with('{') => {
-            format!("{{ /* contextguard: implementation hidden ({} lines) */ }}", lines)
+            format!(
+                "{{ /* contextguard: implementation hidden ({} lines) */ }}",
+                lines
+            )
         }
-        _ => format!("/* contextguard: implementation hidden ({} lines) */", lines),
+        _ => format!(
+            "/* contextguard: implementation hidden ({} lines) */",
+            lines
+        ),
     }
 }
 

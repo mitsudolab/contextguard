@@ -11,7 +11,10 @@ use url::Url;
 
 fn sample_config() -> Config {
     let mut upstreams = BTreeMap::new();
-    upstreams.insert(ProviderKind::OpenAi, Url::parse("https://api.openai.com").unwrap());
+    upstreams.insert(
+        ProviderKind::OpenAi,
+        Url::parse("https://api.openai.com").unwrap(),
+    );
 
     Config {
         bind: "127.0.0.1:8787".into(),

@@ -147,8 +147,12 @@ fn process_text_block(
     let mut transformed = if minify::contains_fenced_code(text) {
         let result = minify::rewrite_fenced_code_blocks(text, |language, code| {
             let minified = minify::minify_code(language, code);
-            let ast_result =
-                ast::compress_code(language, &minified, config.ast_min_lines, config.ast_min_bytes);
+            let ast_result = ast::compress_code(
+                language,
+                &minified,
+                config.ast_min_lines,
+                config.ast_min_bytes,
+            );
             minified_blocks += usize::from(minified != code);
             ast_compactions += ast_result.compactions;
 
@@ -207,16 +211,7 @@ fn looks_like_source_code(text: &str, field_key: &str) -> bool {
 
     let line_count = text.lines().count();
     let signal_count = [
-        "fn ",
-        "func ",
-        "class ",
-        "import ",
-        "const ",
-        "let ",
-        "def ",
-        "return ",
-        "{",
-        "};",
+        "fn ", "func ", "class ", "import ", "const ", "let ", "def ", "return ", "{", "};",
     ]
     .into_iter()
     .filter(|needle| text.contains(needle))
@@ -254,6 +249,9 @@ fn next() -> i32 {
 "#;
 
         assert!(looks_like_source_code(text, "content"));
-        assert!(!looks_like_source_code("Summarize this blog post briefly.", "prompt"));
+        assert!(!looks_like_source_code(
+            "Summarize this blog post briefly.",
+            "prompt"
+        ));
     }
 }
