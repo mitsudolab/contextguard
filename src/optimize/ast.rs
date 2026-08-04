@@ -146,9 +146,8 @@ fn collect_replacements(
 fn function_body(node: tree_sitter::Node<'_>) -> Option<tree_sitter::Node<'_>> {
     node.child_by_field_name("body").or_else(|| {
         let mut cursor = node.walk();
-        node.named_children(&mut cursor).find(|child| {
-            matches!(child.kind(), "block" | "statement_block" | "body" | "suite")
-        })
+        node.named_children(&mut cursor)
+            .find(|child| matches!(child.kind(), "block" | "statement_block" | "body" | "suite"))
     })
 }
 
