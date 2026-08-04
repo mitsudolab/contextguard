@@ -1,0 +1,38 @@
+[package]
+name = "contextguard"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "A local reverse proxy that trims, compresses, and deduplicates LLM context before it reaches provider APIs."
+repository = "https://github.com/mitsudolab/contextguard"
+readme = "README.md"
+keywords = ["llm", "proxy", "tree-sitter", "sse", "context-window"]
+categories = ["command-line-utilities", "development-tools", "network-programming"]
+
+[dependencies]
+axum = { version = "0.8", features = ["http2", "json", "macros"] }
+blake3 = "1"
+bytes = "1"
+clap = { version = "4.5", features = ["derive", "env"] }
+futures-util = "0.3"
+http = "1"
+once_cell = "1"
+parking_lot = "0.12"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["http2", "json", "rustls-tls", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+tree-sitter = "0.24"
+tree-sitter-go = "0.23"
+tree-sitter-javascript = "0.23"
+tree-sitter-python = "0.23"
+tree-sitter-rust = "0.23"
+tree-sitter-typescript = "0.23"
+url = "2"
+
+[dev-dependencies]
+serde_json = "1"
