@@ -166,7 +166,7 @@ fn process_text_block(
             } else {
                 ast_result.code
             }
-        });
+        })
     } else if looks_like_source_code(text, field_key) {
         let minified = minify::minify_code(None, text);
         minified_blocks += usize::from(minified != text);
