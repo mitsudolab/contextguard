@@ -10,6 +10,10 @@ use serde_json::json;
 use url::Url;
 
 fn sample_config() -> Config {
+    sample_config_with_thresholds(5, 20)
+}
+
+fn sample_config_with_thresholds(ast_min_lines: usize, ast_min_bytes: usize) -> Config {
     let mut upstreams = BTreeMap::new();
     upstreams.insert(
         ProviderKind::OpenAi,
@@ -20,8 +24,8 @@ fn sample_config() -> Config {
         bind: "127.0.0.1:8787".into(),
         default_provider: ProviderKind::OpenAi,
         max_body_bytes: 8 * 1024 * 1024,
-        ast_min_lines: 5,
-        ast_min_bytes: 20,
+        ast_min_lines,
+        ast_min_bytes,
         estimated_usd_per_million_tokens: 5.0,
         upstreams,
     }
@@ -42,17 +46,18 @@ fn optimizes_common_message_payloads() {
     let optimized = pipeline
         .optimize_json_body(Bytes::from(payload.to_string()), &HeaderMap::new())
         .unwrap();
-    let body = String::from_utf8(optimized.body.to_vec()).unwrap();
+    let body: serde_json::Value = serde_json::from_slice(&optimized.body).unwrap();
+    let content = body["messages"][0]["content"].as_str().unwrap();
 
-    assert!(body.contains("println!(\"hi\");"));
-    assert!(!body.contains("// comment"));
+    assert!(content.contains("println!(\"hi\");"));
+    assert!(!content.contains("// comment"));
     assert!(optimized.report.changed);
     assert!(optimized.report.minified_blocks >= 1);
 }
 
 #[test]
 fn dedupe_only_activates_when_session_header_exists() {
-    let pipeline = OptimizationPipeline::new(Arc::new(sample_config()));
+    let pipeline = OptimizationPipeline::new(Arc::new(sample_config_with_thresholds(100, 10_000)));
     let repeated = format!(
         "```rust\nfn demo() {{\n{}\n}}\n```",
         (0..24)
