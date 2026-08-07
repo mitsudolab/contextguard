@@ -161,7 +161,7 @@ async fn proxy_request(
     let response_headers = upstream_response.headers().clone();
     let response_stream = upstream_response
         .bytes_stream()
-        .map_err(|error| std::io::Error::new(std::io::ErrorKind::Other, error.to_string()));
+        .map_err(|error| std::io::Error::other(error.to_string()));
 
     let mut response = Response::builder()
         .status(status)

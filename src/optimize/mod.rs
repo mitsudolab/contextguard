@@ -145,7 +145,7 @@ fn process_text_block(
     let mut dedupe_hits = 0;
 
     let mut transformed = if minify::contains_fenced_code(text) {
-        let result = minify::rewrite_fenced_code_blocks(text, |language, code| {
+        minify::rewrite_fenced_code_blocks(text, |language, code| {
             let minified = minify::minify_code(language, code);
             let ast_result = ast::compress_code(
                 language,
@@ -156,7 +156,7 @@ fn process_text_block(
             minified_blocks += usize::from(minified != code);
             ast_compactions += ast_result.compactions;
 
-            let final_code = if let Some(session_id) = session_id {
+            if let Some(session_id) = session_id {
                 if let Some(deduped) = dedupe.try_replace(session_id, language, &ast_result.code) {
                     dedupe_hits += 1;
                     deduped
@@ -165,12 +165,8 @@ fn process_text_block(
                 }
             } else {
                 ast_result.code
-            };
-
-            final_code
+            }
         });
-
-        result
     } else if looks_like_source_code(text, field_key) {
         let minified = minify::minify_code(None, text);
         minified_blocks += usize::from(minified != text);
