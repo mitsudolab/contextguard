@@ -56,6 +56,12 @@ Optional optimization headers:
 - `x-contextguard-session`: stable session id for safe deduplication.
 - `x-contextguard-optimize: off`: bypass minify/compress logic for a request.
 
+Operational memory guardrails:
+
+- `CONTEXTGUARD_DEDUPE_MAX_SESSIONS`: cap retained dedupe sessions in memory.
+- `CONTEXTGUARD_DEDUPE_MAX_BLOCKS_PER_SESSION`: cap remembered block hashes per session.
+- Set either value to `0` to disable dedupe retention completely.
+
 ## What Phase 1-3 Includes
 
 ### Phase 1: Proxy + Streaming
@@ -77,6 +83,7 @@ Optional optimization headers:
 - Tree-sitter parsing for Rust, Go, Python, JavaScript, TypeScript
 - Large function bodies replaced by structural placeholders
 - Per-session dedupe cache keyed by request header and block hash
+- Bounded dedupe retention so long-running proxy sessions do not grow memory without limit
 - Compression metadata surfaced in stats headers and metrics
 
 ## Routes

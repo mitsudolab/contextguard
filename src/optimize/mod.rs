@@ -47,8 +47,11 @@ struct TextTransform {
 impl OptimizationPipeline {
     pub fn new(config: Arc<Config>) -> Self {
         Self {
+            dedupe: Arc::new(DedupeCache::new(
+                config.dedupe_max_sessions,
+                config.dedupe_max_blocks_per_session,
+            )),
             config,
-            dedupe: Arc::new(DedupeCache::default()),
         }
     }
 

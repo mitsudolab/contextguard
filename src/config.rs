@@ -9,6 +9,8 @@ const DEFAULT_BIND: &str = "127.0.0.1:8787";
 const DEFAULT_BODY_LIMIT_BYTES: usize = 8 * 1024 * 1024;
 const DEFAULT_AST_MIN_LINES: usize = 12;
 const DEFAULT_AST_MIN_BYTES: usize = 480;
+const DEFAULT_DEDUPE_MAX_SESSIONS: usize = 256;
+const DEFAULT_DEDUPE_MAX_BLOCKS_PER_SESSION: usize = 128;
 const DEFAULT_USD_PER_MILLION_TOKENS: f64 = 5.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
@@ -52,6 +54,8 @@ pub struct SanitizedConfig {
     pub max_body_bytes: usize,
     pub ast_min_lines: usize,
     pub ast_min_bytes: usize,
+    pub dedupe_max_sessions: usize,
+    pub dedupe_max_blocks_per_session: usize,
     pub estimated_usd_per_million_tokens: f64,
     pub upstreams: BTreeMap<ProviderKind, String>,
 }
@@ -63,6 +67,8 @@ pub struct Config {
     pub max_body_bytes: usize,
     pub ast_min_lines: usize,
     pub ast_min_bytes: usize,
+    pub dedupe_max_sessions: usize,
+    pub dedupe_max_blocks_per_session: usize,
     pub estimated_usd_per_million_tokens: f64,
     pub upstreams: BTreeMap<ProviderKind, Url>,
 }
@@ -111,6 +117,14 @@ impl Config {
             )?,
             ast_min_lines: parse_env_usize("CONTEXTGUARD_AST_MIN_LINES", DEFAULT_AST_MIN_LINES)?,
             ast_min_bytes: parse_env_usize("CONTEXTGUARD_AST_MIN_BYTES", DEFAULT_AST_MIN_BYTES)?,
+            dedupe_max_sessions: parse_env_usize(
+                "CONTEXTGUARD_DEDUPE_MAX_SESSIONS",
+                DEFAULT_DEDUPE_MAX_SESSIONS,
+            )?,
+            dedupe_max_blocks_per_session: parse_env_usize(
+                "CONTEXTGUARD_DEDUPE_MAX_BLOCKS_PER_SESSION",
+                DEFAULT_DEDUPE_MAX_BLOCKS_PER_SESSION,
+            )?,
             estimated_usd_per_million_tokens: parse_env_f64(
                 "CONTEXTGUARD_ESTIMATED_USD_PER_1M_TOKENS",
                 DEFAULT_USD_PER_MILLION_TOKENS,
@@ -132,6 +146,8 @@ impl Config {
             max_body_bytes: self.max_body_bytes,
             ast_min_lines: self.ast_min_lines,
             ast_min_bytes: self.ast_min_bytes,
+            dedupe_max_sessions: self.dedupe_max_sessions,
+            dedupe_max_blocks_per_session: self.dedupe_max_blocks_per_session,
             estimated_usd_per_million_tokens: self.estimated_usd_per_million_tokens,
             upstreams: self
                 .upstreams

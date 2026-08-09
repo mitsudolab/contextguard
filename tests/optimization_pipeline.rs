@@ -26,6 +26,8 @@ fn sample_config_with_thresholds(ast_min_lines: usize, ast_min_bytes: usize) -> 
         max_body_bytes: 8 * 1024 * 1024,
         ast_min_lines,
         ast_min_bytes,
+        dedupe_max_sessions: 64,
+        dedupe_max_blocks_per_session: 32,
         estimated_usd_per_million_tokens: 5.0,
         upstreams,
     }
