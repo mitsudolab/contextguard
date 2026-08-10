@@ -23,6 +23,7 @@ use crate::{
 };
 
 const HEADER_PROVIDER: &str = "x-contextguard-provider";
+const HEADER_SELECTED_PROVIDER: &str = "x-contextguard-selected-provider";
 const HEADER_OPTIMIZED: &str = "x-contextguard-optimized";
 const HEADER_SAVED_TOKENS: &str = "x-contextguard-estimated-tokens-saved";
 const HEADER_DEDUPE_HITS: &str = "x-contextguard-dedupe-hits";
@@ -121,7 +122,7 @@ async fn proxy_request(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Response, ContextGuardError> {
-    state.metrics.record_request();
+    state.metrics.record_request(provider);
 
     let upstream_url = build_upstream_url(&state.config.resolve_upstream(provider)?, &uri)?;
     let content_type = headers
@@ -169,7 +170,7 @@ async fn proxy_request(
         .map_err(|error| ContextGuardError::ResponseBuild(error.to_string()))?;
 
     copy_response_headers(response.headers_mut(), &response_headers);
-    inject_contextguard_headers(&mut response, &optimized.report)?;
+    inject_contextguard_headers(&mut response, provider, &optimized.report)?;
     Ok(response)
 }
 
@@ -230,9 +231,15 @@ fn copy_response_headers(destination: &mut HeaderMap, source: &HeaderMap) {
 
 fn inject_contextguard_headers(
     response: &mut Response,
+    provider: ProviderKind,
     report: &crate::optimize::OptimizationReport,
 ) -> Result<(), ContextGuardError> {
     let headers = response.headers_mut();
+    headers.insert(
+        HeaderName::from_static(HEADER_SELECTED_PROVIDER),
+        HeaderValue::from_str(&provider.to_string())
+            .map_err(|error| ContextGuardError::ResponseBuild(error.to_string()))?,
+    );
     headers.insert(
         HeaderName::from_static(HEADER_OPTIMIZED),
         HeaderValue::from_str(if report.changed { "true" } else { "false" })
@@ -273,7 +280,11 @@ fn is_hop_header(name: &HeaderName) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::build_upstream_url;
+    use axum::{body::Body, http::StatusCode, response::Response};
+
+    use crate::{config::ProviderKind, optimize::OptimizationReport};
+
+    use super::{build_upstream_url, inject_contextguard_headers, rebuild_uri_with_path};
 
     #[test]
     fn joins_base_url_with_request_path() {
@@ -283,6 +294,34 @@ mod tests {
         assert_eq!(
             joined.as_str(),
             "https://api.openai.com/v1/chat/completions?stream=true"
+        );
+    }
+
+    #[test]
+    fn rebuilds_named_provider_path_without_prefix() {
+        let uri: axum::http::Uri = "/providers/google-ai-studio/v1beta/models?alt=sse"
+            .parse()
+            .unwrap();
+        let rebuilt = rebuild_uri_with_path(&uri, "v1beta/models").unwrap();
+        assert_eq!(rebuilt.to_string(), "/v1beta/models?alt=sse");
+    }
+
+    #[test]
+    fn injects_selected_provider_header() {
+        let mut response = Response::builder()
+            .status(StatusCode::OK)
+            .body(Body::empty())
+            .unwrap();
+        let report = OptimizationReport::default();
+
+        inject_contextguard_headers(&mut response, ProviderKind::Gemini, &report).unwrap();
+
+        assert_eq!(
+            response
+                .headers()
+                .get("x-contextguard-selected-provider")
+                .unwrap(),
+            "gemini"
         );
     }
 }

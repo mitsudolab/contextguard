@@ -50,6 +50,7 @@ Provider selection options:
 - Default route: uses `CONTEXTGUARD_DEFAULT_PROVIDER`
 - Explicit route: `/providers/openai/...`, `/providers/anthropic/...`
 - Request override header: `x-contextguard-provider: openai`
+- Accepted aliases: `oai`, `openai-compatible`, `claude`, `anthropic-compatible`, `google`, `google-ai-studio`, `generativelanguage`
 
 Optional optimization headers:
 
@@ -93,6 +94,9 @@ Operational memory guardrails:
 - `GET /api/v1/stats`
 - `ANY /providers/:provider/*path`
 - `ANY /*path`
+
+`/api/v1/stats` now includes per-provider request counts and pass-through totals,
+so operators can see which upstream family is actually being exercised.
 
 ## CI/CD
 

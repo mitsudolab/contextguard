@@ -37,9 +37,11 @@ impl FromStr for ProviderKind {
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.trim().to_ascii_lowercase().as_str() {
-            "openai" => Ok(Self::OpenAi),
-            "anthropic" => Ok(Self::Anthropic),
-            "gemini" => Ok(Self::Gemini),
+            "openai" | "oai" | "openai-compatible" => Ok(Self::OpenAi),
+            "anthropic" | "claude" | "anthropic-compatible" => Ok(Self::Anthropic),
+            "gemini" | "google" | "google-ai" | "google-ai-studio" | "generativelanguage" => {
+                Ok(Self::Gemini)
+            }
             other => Err(ContextGuardError::Config(format!(
                 "unsupported provider '{other}'"
             ))),
@@ -186,12 +188,32 @@ fn sanitize_url(url: &Url) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::sanitize_url;
+    use super::{sanitize_url, ProviderKind};
 
     #[test]
     fn sanitize_url_strips_credentials_and_query() {
         let url = url::Url::parse("https://user:secret@example.com/v1/chat?token=abc").unwrap();
         let sanitized = sanitize_url(&url);
         assert_eq!(sanitized, "https://example.com/v1/chat");
+    }
+
+    #[test]
+    fn provider_aliases_resolve_to_canonical_variants() {
+        let cases = [
+            ("openai", ProviderKind::OpenAi),
+            ("oai", ProviderKind::OpenAi),
+            ("openai-compatible", ProviderKind::OpenAi),
+            ("anthropic", ProviderKind::Anthropic),
+            ("claude", ProviderKind::Anthropic),
+            ("anthropic-compatible", ProviderKind::Anthropic),
+            ("gemini", ProviderKind::Gemini),
+            ("google", ProviderKind::Gemini),
+            ("google-ai-studio", ProviderKind::Gemini),
+            ("generativelanguage", ProviderKind::Gemini),
+        ];
+
+        for (raw, expected) in cases {
+            assert_eq!(raw.parse::<ProviderKind>().unwrap(), expected);
+        }
     }
 }
