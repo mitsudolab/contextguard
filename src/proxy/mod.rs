@@ -212,10 +212,7 @@ fn copy_request_headers(
     headers: &HeaderMap,
 ) -> Result<reqwest::RequestBuilder, ContextGuardError> {
     for (name, value) in headers.iter() {
-        if is_hop_header(name)
-            || name == axum::http::header::HOST
-            || is_contextguard_header(name)
-        {
+        if is_hop_header(name) || name == axum::http::header::HOST || is_contextguard_header(name) {
             continue;
         }
 
@@ -365,13 +362,11 @@ mod tests {
         );
         headers.insert("x-contextguard-optimize", HeaderValue::from_static("off"));
 
-        let request = copy_request_headers(
-            reqwest::Client::new().get("https://example.com"),
-            &headers,
-        )
-        .unwrap()
-        .build()
-        .unwrap();
+        let request =
+            copy_request_headers(reqwest::Client::new().get("https://example.com"), &headers)
+                .unwrap()
+                .build()
+                .unwrap();
 
         assert_eq!(request.headers().get("accept").unwrap(), "application/json");
         assert!(!request.headers().contains_key("x-contextguard-provider"));
@@ -402,8 +397,17 @@ mod tests {
                 .unwrap(),
             "gemini"
         );
-        assert_eq!(response.headers().get("x-contextguard-optimized").unwrap(), "true");
-        assert_eq!(response.headers().get("x-contextguard-bytes-saved").unwrap(), "128");
+        assert_eq!(
+            response.headers().get("x-contextguard-optimized").unwrap(),
+            "true"
+        );
+        assert_eq!(
+            response
+                .headers()
+                .get("x-contextguard-bytes-saved")
+                .unwrap(),
+            "128"
+        );
         assert_eq!(
             response
                 .headers()

@@ -80,8 +80,14 @@ mod tests {
 
         let snapshot = metrics.snapshot();
         assert_eq!(snapshot.requests_total, 2);
-        assert_eq!(snapshot.requests_by_provider.get(&ProviderKind::OpenAi), Some(&1));
-        assert_eq!(snapshot.requests_by_provider.get(&ProviderKind::Gemini), Some(&1));
+        assert_eq!(
+            snapshot.requests_by_provider.get(&ProviderKind::OpenAi),
+            Some(&1)
+        );
+        assert_eq!(
+            snapshot.requests_by_provider.get(&ProviderKind::Gemini),
+            Some(&1)
+        );
         assert_eq!(snapshot.passthrough_requests, 1);
     }
 }
