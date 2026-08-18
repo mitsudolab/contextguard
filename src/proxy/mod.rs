@@ -25,7 +25,9 @@ use crate::{
 const HEADER_PROVIDER: &str = "x-contextguard-provider";
 const HEADER_SELECTED_PROVIDER: &str = "x-contextguard-selected-provider";
 const HEADER_OPTIMIZED: &str = "x-contextguard-optimized";
+const HEADER_BYTES_SAVED: &str = "x-contextguard-bytes-saved";
 const HEADER_SAVED_TOKENS: &str = "x-contextguard-estimated-tokens-saved";
+const HEADER_MINIFIED_BLOCKS: &str = "x-contextguard-minified-blocks";
 const HEADER_DEDUPE_HITS: &str = "x-contextguard-dedupe-hits";
 const HEADER_AST_COMPACTIONS: &str = "x-contextguard-ast-compactions";
 
@@ -210,7 +212,7 @@ fn copy_request_headers(
     headers: &HeaderMap,
 ) -> Result<reqwest::RequestBuilder, ContextGuardError> {
     for (name, value) in headers.iter() {
-        if is_hop_header(name) || name == axum::http::header::HOST {
+        if is_hop_header(name) || name == axum::http::header::HOST || is_contextguard_header(name) {
             continue;
         }
 
@@ -225,7 +227,7 @@ fn copy_response_headers(destination: &mut HeaderMap, source: &HeaderMap) {
         if is_hop_header(name) {
             continue;
         }
-        destination.insert(name.clone(), value.clone());
+        destination.append(name.clone(), value.clone());
     }
 }
 
@@ -246,8 +248,18 @@ fn inject_contextguard_headers(
             .map_err(|error| ContextGuardError::ResponseBuild(error.to_string()))?,
     );
     headers.insert(
+        HeaderName::from_static(HEADER_BYTES_SAVED),
+        HeaderValue::from_str(&report.bytes_saved.to_string())
+            .map_err(|error| ContextGuardError::ResponseBuild(error.to_string()))?,
+    );
+    headers.insert(
         HeaderName::from_static(HEADER_SAVED_TOKENS),
         HeaderValue::from_str(&report.estimated_tokens_saved.to_string())
+            .map_err(|error| ContextGuardError::ResponseBuild(error.to_string()))?,
+    );
+    headers.insert(
+        HeaderName::from_static(HEADER_MINIFIED_BLOCKS),
+        HeaderValue::from_str(&report.minified_blocks.to_string())
             .map_err(|error| ContextGuardError::ResponseBuild(error.to_string()))?,
     );
     headers.insert(
@@ -271,20 +283,31 @@ fn is_hop_header(name: &HeaderName) -> bool {
             | "proxy-authenticate"
             | "proxy-authorization"
             | "te"
-            | "trailers"
+            | "trailer"
             | "transfer-encoding"
             | "upgrade"
             | "content-length"
     )
 }
 
+fn is_contextguard_header(name: &HeaderName) -> bool {
+    name.as_str().starts_with("x-contextguard-")
+}
+
 #[cfg(test)]
 mod tests {
-    use axum::{body::Body, http::StatusCode, response::Response};
+    use axum::{
+        body::Body,
+        http::{HeaderMap, HeaderValue, StatusCode},
+        response::Response,
+    };
 
     use crate::{config::ProviderKind, optimize::OptimizationReport};
 
-    use super::{build_upstream_url, inject_contextguard_headers, rebuild_uri_with_path};
+    use super::{
+        build_upstream_url, copy_request_headers, copy_response_headers,
+        inject_contextguard_headers, rebuild_uri_with_path,
+    };
 
     #[test]
     fn joins_base_url_with_request_path() {
@@ -307,12 +330,63 @@ mod tests {
     }
 
     #[test]
+    fn preserves_repeated_response_headers_and_drops_hop_headers() {
+        let mut source = HeaderMap::new();
+        source.append("set-cookie", HeaderValue::from_static("session=one"));
+        source.append("set-cookie", HeaderValue::from_static("preference=two"));
+        source.insert("trailer", HeaderValue::from_static("expires"));
+        let mut destination = HeaderMap::new();
+
+        copy_response_headers(&mut destination, &source);
+
+        let cookies = destination
+            .get_all("set-cookie")
+            .iter()
+            .map(|value| value.to_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(cookies, ["session=one", "preference=two"]);
+        assert!(!destination.contains_key("trailer"));
+    }
+
+    #[test]
+    fn strips_contextguard_control_headers_from_upstream_requests() {
+        let mut headers = HeaderMap::new();
+        headers.insert("accept", HeaderValue::from_static("application/json"));
+        headers.insert(
+            "x-contextguard-provider",
+            HeaderValue::from_static("anthropic"),
+        );
+        headers.insert(
+            "x-contextguard-session",
+            HeaderValue::from_static("private-session"),
+        );
+        headers.insert("x-contextguard-optimize", HeaderValue::from_static("off"));
+
+        let request =
+            copy_request_headers(reqwest::Client::new().get("https://example.com"), &headers)
+                .unwrap()
+                .build()
+                .unwrap();
+
+        assert_eq!(request.headers().get("accept").unwrap(), "application/json");
+        assert!(!request.headers().contains_key("x-contextguard-provider"));
+        assert!(!request.headers().contains_key("x-contextguard-session"));
+        assert!(!request.headers().contains_key("x-contextguard-optimize"));
+    }
+
+    #[test]
     fn injects_selected_provider_header() {
         let mut response = Response::builder()
             .status(StatusCode::OK)
             .body(Body::empty())
             .unwrap();
-        let report = OptimizationReport::default();
+        let report = OptimizationReport {
+            changed: true,
+            minified_blocks: 2,
+            bytes_saved: 128,
+            estimated_tokens_saved: 32,
+            ..OptimizationReport::default()
+        };
 
         inject_contextguard_headers(&mut response, ProviderKind::Gemini, &report).unwrap();
 
@@ -322,6 +396,31 @@ mod tests {
                 .get("x-contextguard-selected-provider")
                 .unwrap(),
             "gemini"
+        );
+        assert_eq!(
+            response.headers().get("x-contextguard-optimized").unwrap(),
+            "true"
+        );
+        assert_eq!(
+            response
+                .headers()
+                .get("x-contextguard-bytes-saved")
+                .unwrap(),
+            "128"
+        );
+        assert_eq!(
+            response
+                .headers()
+                .get("x-contextguard-estimated-tokens-saved")
+                .unwrap(),
+            "32"
+        );
+        assert_eq!(
+            response
+                .headers()
+                .get("x-contextguard-minified-blocks")
+                .unwrap(),
+            "2"
         );
     }
 }

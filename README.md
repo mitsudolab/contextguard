@@ -57,6 +57,19 @@ Optional optimization headers:
 - `x-contextguard-session`: stable session id for safe deduplication.
 - `x-contextguard-optimize: off`: bypass minify/compress logic for a request.
 
+ContextGuard consumes its `x-contextguard-*` request headers locally and does not
+forward them to provider upstreams.
+
+Per-request response telemetry:
+
+- `x-contextguard-selected-provider`
+- `x-contextguard-optimized`
+- `x-contextguard-bytes-saved`
+- `x-contextguard-estimated-tokens-saved`
+- `x-contextguard-minified-blocks`
+- `x-contextguard-dedupe-hits`
+- `x-contextguard-ast-compactions`
+
 Operational memory guardrails:
 
 - `CONTEXTGUARD_DEDUPE_MAX_SESSIONS`: cap retained dedupe sessions in memory.
